@@ -5,6 +5,13 @@ from app.core.llm import llm
 from app.orchestration.state import EnterpriseState
 
 
+ALLOWED_TASK_TYPES = {
+    "project_performance",
+    "database_query",
+    "general_enterprise_query"
+}
+
+
 def supervisor_agent(state: EnterpriseState) -> dict:
     request = state["request"]
 
@@ -44,17 +51,22 @@ def supervisor_agent(state: EnterpriseState) -> dict:
         ("human", request)
     ]
 
-    response = llm.invoke(messages)
+    try:
+        response = llm.invoke(messages)
+
+    except Exception as exc:
+        return {
+            "task_type": "general_enterprise_query",
+            "errors": state.get("errors", []) + [
+                f"Supervisor LLM execution failed ({type(exc).__name__})."
+            ]
+        }
 
     try:
         result = json.loads(response.content)
         task_type = result.get("task_type")
 
-        if task_type not in {
-            "project_performance",
-            "database_query",
-            "general_enterprise_query"
-        }:
+        if task_type not in ALLOWED_TASK_TYPES:
             raise ValueError("Invalid task type")
 
     except (json.JSONDecodeError, ValueError, AttributeError):

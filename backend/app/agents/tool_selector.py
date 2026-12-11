@@ -127,16 +127,11 @@ def tool_selector_agent(state: EnterpriseState) -> dict:
             "tool_arguments": arguments
         }
 
-    except (
-        json.JSONDecodeError,
-        ValueError,
-        AttributeError,
-        TypeError
-    ) as exc:
+    except Exception as exc:
         return {
             "selected_tool": "",
             "tool_arguments": {},
             "errors": state.get("errors", []) + [
-                f"Tool selection failed: {str(exc)}"
+                f"Tool selection failed ({type(exc).__name__})."
             ]
         }

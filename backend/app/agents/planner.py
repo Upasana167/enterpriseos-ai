@@ -56,8 +56,19 @@ def planning_agent(state: EnterpriseState) -> dict:
         )
     ]
 
+    
     try:
         response = llm.invoke(messages)
+
+    except Exception as exc:
+        return {
+            "plan": fallback_plan,
+            "errors": state.get("errors", []) + [
+                f"Planner LLM execution failed ({type(exc).__name__})."
+            ]
+        }
+
+    try:
         content = response.content.strip()
 
         if content.startswith("```"):
@@ -79,3 +90,4 @@ def planning_agent(state: EnterpriseState) -> dict:
     return {
         "plan": plan
     }
+
