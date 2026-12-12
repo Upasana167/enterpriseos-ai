@@ -1,4 +1,5 @@
-﻿from fastapi import APIRouter, HTTPException, Query
+﻿
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.schemas.investigation import (
@@ -24,19 +25,51 @@ def create_investigation(payload: InvestigationRequest):
     try:
         result = run_investigation(payload.request)
 
-        if not result.get("validation", {}).get("passed", False):
+        # Reject failed graph executions.
+        if result.get("errors"):
             raise HTTPException(
-                status_code=422,
-                detail="Investigation failed validation"
+                status_code=500,
+                detail="Investigation execution failed"
+            )
+
+        task_type = result.get("task_type")
+
+        # Project performance requires successful validation.
+        if task_type == "project_performance":
+            validation = result.get("validation") or {}
+
+            if not validation.get("passed", False):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Investigation failed validation"
+                )
+
+        # Other workflows do not run the Validator agent.
+        else:
+            validation = {
+                "status": "not_applicable",
+                "passed": None,
+                "reason": (
+                    "This workflow does not run the "
+                    "project-performance validation stage."
+                )
+            }
+
+        report = result.get("report")
+
+        if not report:
+            raise HTTPException(
+                status_code=500,
+                detail="Investigation did not generate a report"
             )
 
         investigation = Investigation(
-            request=result["request"],
-            task_type=result["task_type"],
-            plan=result["plan"],
-            analysis=result["analysis"],
-            validation=result["validation"],
-            report=result["report"]
+            request=result.get("request", payload.request),
+            task_type=task_type,
+            plan=result.get("plan") or [],
+            analysis=result.get("analysis") or {},
+            validation=validation,
+            report=report
         )
 
         db.add(investigation)
