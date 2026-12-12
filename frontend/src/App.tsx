@@ -2,7 +2,7 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Investigation } from './services/api'
+import { api, isDemoMode, type Investigation } from './services/api'
 import './App.css'
 
 type Page = 'overview' | 'new' | 'history' | 'report' | 'settings'
@@ -75,10 +75,10 @@ function App() {
   }, [loadInvestigations])
 
   const navigation = [
-    { id: 'overview', label: 'Overview', icon: '◫' },
+    { id: 'overview', label: 'Overview', icon: 'O' },
     { id: 'new', label: 'New Investigation', icon: '+' },
-    { id: 'history', label: 'Investigation History', icon: '◷' },
-    { id: 'settings', label: 'Settings', icon: '⚙' },
+    { id: 'history', label: 'Investigation History', icon: 'H' },
+    { id: 'settings', label: 'Settings', icon: 'S' },
   ] as const
 
   const completed = investigations.filter((item) => item.report).length
@@ -143,7 +143,7 @@ function App() {
           </div>
 
           <div className="topbar-right">
-            <span className="environment-label">DEVELOPMENT</span>
+            <span className="environment-label">{isDemoMode ? 'PUBLIC DEMO' : 'DEVELOPMENT'}</span>
             <div className="topbar-avatar">AI</div>
           </div>
         </header>
@@ -190,13 +190,13 @@ function App() {
               <div className="metrics-grid">
                 <MetricCard
                   label="Total investigations"
-                  value={loading ? '—' : String(total)}
+                  value={loading ? '-' : String(total)}
                   detail="All saved investigations"
                 />
 
                 <MetricCard
                   label="Completed"
-                  value={loading ? '—' : String(completed)}
+                  value={loading ? '-' : String(completed)}
                   detail="Reports generated in latest records"
                 />
 
@@ -208,7 +208,7 @@ function App() {
 
                 <MetricCard
                   label="Validation passed"
-                  value={loading ? '—' : String(validated)}
+                  value={loading ? '-' : String(validated)}
                   detail="Validated project analyses"
                 />
               </div>
@@ -234,7 +234,7 @@ function App() {
                   </div>
                 ) : investigations.length === 0 ? (
                   <div className="empty-state">
-                    <div className="empty-icon">⌕</div>
+                    <div className="empty-icon">i</div>
                     <h3>No investigations yet</h3>
                     <p>
                       Submit an enterprise question to generate an AI-powered
@@ -271,8 +271,9 @@ function App() {
                   <div className="eyebrow">AI WORKFLOW</div>
                   <h1>New Investigation</h1>
                   <p>
-                    Submit an enterprise question for AI-powered analysis
-                    and reporting.
+                    {isDemoMode
+                      ? 'Explore pre-generated enterprise investigations and reports. Live AI execution is disabled in this public demo.'
+                      : 'Submit an enterprise question for AI-powered analysis and reporting.'}
                   </p>
                 </div>
               </div>
@@ -296,7 +297,7 @@ function App() {
                 />
 
                 <div className="character-count">
-                  {requestText.length}/5000 characters · Minimum 10
+                  {requestText.length}/5000 characters \| Minimum 10
                 </div>
 
                 <div className="example-prompts">
@@ -327,12 +328,12 @@ function App() {
                     className="primary-button"
                     onClick={() => void handleCreateInvestigation()}
                     disabled={
-                      submitting || requestText.trim().length < 10
+                      submitting || isDemoMode || requestText.trim().length < 10
                     }
                   >
                     {submitting
                       ? 'Running investigation...'
-                      : 'Run investigation →'}
+                      : isDemoMode ? 'Execution disabled in demo' : 'Run investigation ->'}
                   </button>
                 </div>
               </div>

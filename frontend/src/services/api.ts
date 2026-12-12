@@ -1,5 +1,11 @@
+﻿import { demoInvestigations } from '../data/demoInvestigations'
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1'
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1'
+
+export const isDemoMode = IS_DEMO_MODE
 
 export interface Investigation {
   id: string
@@ -40,7 +46,6 @@ async function request<T>(
     } catch {
       // Keep the default error message.
     }
-
     throw new Error(message)
   }
 
@@ -48,19 +53,54 @@ async function request<T>(
 }
 
 export const api = {
-  createInvestigation: (requestText: string) =>
-    request<Investigation>('/investigations', {
+  createInvestigation: async (requestText: string): Promise<Investigation> => {
+    if (IS_DEMO_MODE) {
+      throw new Error(
+        'Live investigation execution is disabled in the public demo. You can explore the pre-generated sample reports instead.',
+      )
+    }
+
+    return request<Investigation>('/investigations', {
       method: 'POST',
       body: JSON.stringify({ request: requestText }),
-    }),
+    })
+  },
 
-  getInvestigations: (limit = 10, offset = 0) =>
-    request<InvestigationList>(
+  getInvestigations: async (
+    limit = 10,
+    offset = 0,
+  ): Promise<InvestigationList> => {
+    if (IS_DEMO_MODE) {
+      const items = demoInvestigations.slice(offset, offset + limit)
+
+      return {
+        items,
+        total: demoInvestigations.length,
+        limit,
+        offset,
+      }
+    }
+
+    return request<InvestigationList>(
       `/investigations?limit=${limit}&offset=${offset}`,
-    ),
+    )
+  },
 
-  getInvestigation: (id: string) =>
-    request<Investigation>(
+  getInvestigation: async (id: string): Promise<Investigation> => {
+    if (IS_DEMO_MODE) {
+      const item = demoInvestigations.find((record) => record.id === id)
+
+      if (!item) {
+        throw new Error('Demo investigation not found.')
+      }
+
+      return item
+    }
+
+    return request<Investigation>(
       `/investigations/${encodeURIComponent(id)}`,
-    ),
+    )
+  },
 }
+
+console.log('DEMO MODE CHECK:', import.meta.env.VITE_DEMO_MODE)
